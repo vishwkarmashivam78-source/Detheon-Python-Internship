@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Portfolio Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ background:#0f172a;color:white;
+ font-family:Arial,sans-serif;
+}
+.container{max-width:950px;margin:auto}
+header{text-align:center;padding:25px 10px}
+header h1{color:#38bdf8}
+header p{color:#cbd5e1}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+ gap:15px;margin:20px 0;
+}
+.card{
+ background:#1e293b;padding:20px;
+ border-radius:12px;
+ border:1px solid #334155;
+}
+.card p{color:#94a3b8;margin:0}
+.card h2{margin-bottom:0;color:#38bdf8}
+.form{
+ background:#1e293b;padding:20px;
+ border-radius:12px;margin:20px 0;
+}
+input{
+ width:100%;padding:12px;margin:8px 0;
+ border-radius:7px;border:1px solid #475569;
+ background:#0f172a;color:white;
+}
+button{
+ padding:12px 18px;background:#0284c7;
+ color:white;border:0;border-radius:7px;
+ cursor:pointer;margin-top:8px;
+}
+button:hover{background:#0369a1}
+table{width:100%;border-collapse:collapse}
+th,td{
+ padding:12px;text-align:left;
+ border-bottom:1px solid #334155;
+}
+.tablebox{overflow-x:auto}
+.profit{color:#4ade80}
+.loss{color:#f87171}
+.delete{background:#dc2626}
+footer{text-align:center;padding:25px;color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+<h1>📈 Stock Portfolio Tracker</h1>
+<p>Manage your investments and track your performance</p>
+</header>
+
+<div class="stats">
+<div class="card">
+<p>Total Investment</p>
+<h2 id="investment">₹0.00</h2>
+</div>
+<div class="card">
+<p>Current Value</p>
+<h2 id="current">₹0.00</h2>
+</div>
+<div class="card">
+<p>Total Profit / Loss</p>
+<h2 id="profit">₹0.00</h2>
+</div>
+<div class="card">
+<p>Total Holdings</p>
+<h2 id="count">0</h2>
+</div>
+</div>
+
+<div class="form">
+<h2>➕ Add New Stock</h2>
+<input id="symbol" placeholder="Stock Symbol (e.g. TCS.NS)">
+<input id="quantity" type="number" min="0.01" step="any" placeholder="Quantity">
+<input id="buy" type="number" min="0.01" step="any" placeholder="Buy Price (₹)">
+<input id="price" type="number" min="0.01" step="any" placeholder="Current Price (₹)">
+<button onclick="addStock()">Add Stock</button>
+</div>
+
+<div class="card">
+<h2>My Holdings</h2>
+<div class="tablebox">
+<table>
+<thead>
+<tr>
+<th>Stock</th>
+<th>Qty</th>
+<th>Buy Price</th>
+<th>Current</th>
+<th>P/L</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="holdings"></tbody>
+</table>
+</div>
+</div>
+
+<footer>
+<p>Created by Nikhil | Stock Portfolio Project</p>
+<p>Educational project only. Not investment advice.</p>
+</footer>
+
+</div>
+
+<script>
+let stocks=JSON.parse(localStorage.getItem("stocks")||"[]");
+
+function money(value){
+ return "₹"+value.toFixed(2);
+}
+
+function addStock(){
+ const symbol=document.getElementById("symbol").value.trim().toUpperCase();
+ const quantity=Number(document.getElementById("quantity").value);
+ const buy=Number(document.getElementById("buy").value);
+ const price=Number(document.getElementById("price").value);
+
+ if(!symbol || !Number.isFinite(quantity) || !Number.isFinite(buy) || !Number.isFinite(price) || quantity<=0 || buy<=0 || price<=0){
+  alert("Please enter valid stock details.");
+  return;
+ }
+
+ stocks.push({symbol,quantity,buy,price});
+ save();
+ ["symbol","quantity","buy","price"].forEach(id=>document.getElementById(id).value="");
+}
+
+function removeStock(index){
+ stocks.splice(index,1);
+ save();
+}
+
+function save(){
+ localStorage.setItem("stocks",JSON.stringify(stocks));
+ render();
+}
+
+function render(){
+ let invested=0,current=0;
+ const tbody=document.getElementById("holdings");
+ tbody.innerHTML="";
+
+ stocks.forEach((stock,index)=>{
+  const cost=stock.quantity*stock.buy;
+  const value=stock.quantity*stock.price;
+  const pl=value-cost;
+  invested+=cost;
+  current+=value;
+
+  const row=document.createElement("tr");
+  [stock.symbol,stock.quantity,money(stock.buy),money(stock.price),money(pl)].forEach((value,i)=>{
+   const cell=document.createElement("td");
+   cell.textContent=value;
+   if(i===4)cell.className=pl>=0?"profit":"loss";
+   row.appendChild(cell);
+  });
+
+  const action=document.createElement("td");
+  const button=document.createElement("button");
+  button.textContent="Delete";
+  button.className="delete";
+  button.onclick=()=>removeStock(index);
+  action.appendChild(button);
+  row.appendChild(action);
+  tbody.appendChild(row);
+ });
+
+ document.getElementById("investment").textContent=money(invested);
+ document.getElementById("current").textContent=money(current);
+
+ const profit=current-invested;
+ const profitElement=document.getElementById("profit");
+ profitElement.textContent=money(profit);
+ profitElement.className=profit>=0?"profit":"loss";
+
+ document.getElementById("count").textContent=stocks.length;
+}
+
+render();
+</script>
+</body>
+</html>
